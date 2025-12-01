@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZIP Security Inspector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .drop-zone {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 40px;
+            text-align: center;
+            background: #f8f9fa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .drop-zone:hover {
+            border-color: #764ba2;
+            background: #f0f1f3;
+            transform: scale(1.02);
+        }
+
+        .drop-zone.dragover {
+            border-color: #27ae60;
+            background: #e8f8f5;
+            border-width: 4px;
+        }
+
+        .drop-zone-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .drop-zone h2 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.8em;
+        }
+
+        .drop-zone p {
+            color: #7f8c8d;
+            font-size: 1.1em;
+        }
+
+        .file-info {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .file-info.active {
+            display: block;
+        }
+
+        .file-info h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .file-name {
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .results-header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 10px 10px 0 0;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .results-content {
+            background: #fff;
+            border: 2px solid #2c3e50;
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-item.safe {
+            background: #d5f4e6;
+            border-left: 4px solid #27ae60;
+        }
+
+        .file-item.suspicious {
+            background: #fadbd8;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .file-item-icon {
+            font-size: 24px;
+        }
+
+        .file-item-name {
+            flex: 1;
+            font-weight: 500;
+            word-break: break-all;
+        }
+
+        .file-item-type {
+            color: #7f8c8d;
+            font-size: 0.9em;
+            font-style: italic;
+        }
+
+        .summary {
+            background: #3498db;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+
+        .summary.warning {
+            background: #e74c3c;
+        }
+
+        .summary.safe {
+            background: #27ae60;
+        }
+
+        .summary-item h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .summary-item p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .warning-badge {
+            background: #e74c3c;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        .safe-badge {
+            background: #27ae60;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            display: inline-block;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 ZIP Security Inspector</h1>
+            <p>Drag & Drop your ZIP file to scan for suspicious content</p>
+        </div>
+
+        <div class="content">
+            <!-- Drop Zone -->
+            <div class="drop-zone" id="dropZone">
+                <div class="drop-zone-icon">📦</div>
+                <h2>Drop ZIP file here</h2>
+                <p>or click to browse</p>
+                <input type="file" id="fileInput" accept=".zip">
+            </div>
+
+            <!-- File Info -->
+            <div class="file-info" id="fileInfo">
+                <h3>Selected File:</h3>
+                <p class="file-name" id="fileName"></p>
+                <div class="buttons">
+                    <button class="btn btn-primary" id="scanBtn">🔍 Scan ZIP File</button>
+                    <button class="btn btn-secondary" id="clearBtn">🗑️ Clear</button>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <h3>Analyzing ZIP file...</h3>
+                <p>Please wait while we scan for suspicious content</p>
+            </div>
+
+            <!-- Results -->
+            <div class="results" id="results">
+                <div class="summary" id="summary">
+                    <div class="summary-item">
+                        <h3 id="totalFiles">0</h3>
+                        <p>Total Files</p>
+                    </div>
+                    <div class="summary-item">
+                        <h3 id="suspiciousCount">0</h3>
+                        <p>Suspicious Files</p>
+                    </div>
+                    <div class="summary-item">
+                        <h3 id="safeCount">0</h3>
+                        <p>Safe Files</p>
+                    </div>
+                </div>
+
+                <div class="results-header" id="resultsHeader">
+                    Scan Results
+                </div>
+                <div class="results-content" id="resultsContent">
+                    <!-- Results will be populated here -->
+                </div>
+
+                <div class="buttons">
+                    <button class="btn btn-primary" id="scanAnotherBtn">🔍 Scan Another File</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const scanBtn = document.getElementById('scanBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const resultsContent = document.getElementById('resultsContent');
+        const scanAnotherBtn = document.getElementById('scanAnotherBtn');
+        const summary = document.getElementById('summary');
+        const resultsHeader = document.getElementById('resultsHeader');
+
+        let selectedFile = null;
+
+        // Click to browse
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // File selected via browse
+        fileInput.addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+
+        // Drag and drop events
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            
+            const file = e.dataTransfer.files[0];
+            handleFile(file);
+        });
+
+        function handleFile(file) {
+            if (!file) return;
+
+            if (!file.name.toLowerCase().endsWith('.zip')) {
+                alert('⚠️ Please select a ZIP file!');
+                return;
+            }
+
+            selectedFile = file;
+            fileName.textContent = file.name + ' (' + formatFileSize(file.size) + ')';
+            fileInfo.classList.add('active');
+            dropZone.style.display = 'none';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        scanBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            // Show loading
+            fileInfo.style.display = 'none';
+            loading.classList.add('active');
+            results.classList.remove('active');
+
+            // Create FormData and send to server
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                const response = await fetch('/scan', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                displayResults(data);
+            } catch (error) {
+                alert('❌ Error scanning file: ' + error.message);
+                loading.classList.remove('active');
+                fileInfo.style.display = 'block';
+            }
+        });
+
+        function displayResults(data) {
+            loading.classList.remove('active');
+            results.classList.add('active');
+
+            // Update summary
+            document.getElementById('totalFiles').textContent = data.total_files;
+            document.getElementById('suspiciousCount').textContent = data.suspicious.length;
+            document.getElementById('safeCount').textContent = data.safe.length;
+
+            // Update summary style
+            if (data.suspicious.length > 0) {
+                summary.className = 'summary warning';
+                resultsHeader.innerHTML = '⚠️ WARNING: Suspicious Files Detected! <span class="warning-badge">' + data.suspicious.length + ' threats</span>';
+            } else {
+                summary.className = 'summary safe';
+                resultsHeader.innerHTML = '✅ No Suspicious Files Detected <span class="safe-badge">Safe</span>';
+            }
+
+            // Clear previous results
+            resultsContent.innerHTML = '';
+
+            // Display suspicious files first
+            if (data.suspicious.length > 0) {
+                const suspiciousHeader = document.createElement('h3');
+                suspiciousHeader.style.color = '#e74c3c';
+                suspiciousHeader.style.marginTop = '10px';
+                suspiciousHeader.style.marginBottom = '15px';
+                suspiciousHeader.innerHTML = '⚠️ Suspicious Files (' + data.suspicious.length + ')';
+                resultsContent.appendChild(suspiciousHeader);
+
+                data.suspicious.forEach(item => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item suspicious';
+                    fileItem.innerHTML = `
+                        <div class="file-item-icon">❗</div>
+                        <div style="flex: 1;">
+                            <div class="file-item-name">${escapeHtml(item.filename)}</div>
+                            <div class="file-item-type">${escapeHtml(item.type)}</div>
+                        </div>
+                    `;
+                    resultsContent.appendChild(fileItem);
+                });
+            }
+
+            // Display safe files
+            if (data.safe.length > 0) {
+                const safeHeader = document.createElement('h3');
+                safeHeader.style.color = '#27ae60';
+                safeHeader.style.marginTop = '20px';
+                safeHeader.style.marginBottom = '15px';
+                safeHeader.innerHTML = '✅ Safe Files (' + data.safe.length + ')';
+                resultsContent.appendChild(safeHeader);
+
+                data.safe.forEach(filename => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item safe';
+                    fileItem.innerHTML = `
+                        <div class="file-item-icon">✓</div>
+                        <div class="file-item-name">${escapeHtml(filename)}</div>
+                    `;
+                    resultsContent.appendChild(fileItem);
+                });
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        clearBtn.addEventListener('click', resetForm);
+        scanAnotherBtn.addEventListener('click', resetForm);
+
+        function resetForm() {
+            selectedFile = null;
+            fileInput.value = '';
+            fileInfo.classList.remove('active');
+            results.classList.remove('active');
+            dropZone.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
